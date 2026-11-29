@@ -1,0 +1,18 @@
+:root{--green:#154230;--burgundy:#5D1E21;--black:#101111;--gold:#A6824A;--cream:#E6E2DA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--cream);font-family:system-ui,sans-serif}
+main{max-width:430px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:Georgia,serif;margin:0;text-align:center}
+p{margin:0;text-align:center;line-height:1.5}
+button,.btn{min-height:48px;border-radius:12px;border:1px solid var(--gold);background:var(--gold);color:var(--black);font:600 15px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 14px}
+button.line,.btn.line{background:transparent;color:var(--cream)}
+button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cam{position:relative;width:100%;margin:0 auto;background:#222;border:1px solid var(--gold);overflow:hidden}
+.cam video{width:100%;height:100%;object-fit:cover}
+.count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;text-shadow:0 0 12px #000}
+.slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.slots button{width:52px;height:68px;min-height:0;padding:0;background:#222 center/cover;color:var(--cream)}
+.slots button[aria-current=true]{border:3px solid var(--cream)}
+.result{width:100%;max-width:300px;align-self:center}
+input[type=file]{display:none}
