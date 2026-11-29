@@ -13,7 +13,7 @@
 | Nama | Isi |
 |---|---|
 | SUPABASE_URL | Project URL, contoh https://xxxx.supabase.co |
-| SUPABASE_SERVICE_ROLE_KEY | secret key / service_role (RAHASIA) |
+| SUPABASE_SECRET_KEY | secret key `sb_secret_...` (RAHASIA). Nama lama SUPABASE_SERVICE_ROLE_KEY juga masih dibaca |
 | ADMIN_PASSWORD | kata sandi admin, minimal 10 karakter (pakai yang panjang) |
 | SESSION_SECRET | teks acak minimal 32 karakter: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | EVENT_CODE | kode cadangan lokasi, buat panjang dan sulit ditebak |
