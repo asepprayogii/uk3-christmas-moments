@@ -1,0 +1,16 @@
+import { BUILTIN_FRAMES } from '../../../lib/builtin';
+import { route, db, ok, settings, getSession, publicUrl } from '../../../lib/server';
+export const dynamic = 'force-dynamic';
+
+// Photobooth tetap jalan walau Supabase belum disetel
+export const GET = route(async () => {
+  if (!process.env.SUPABASE_URL) return { ready: false, booth_open: true, frames: BUILTIN_FRAMES };
+  const st = await settings();
+  const session = await getSession();
+  const rows = ok(await db().from('frames').select('id,name,path,slots').eq('active', true).order('created_at'));
+  return {
+    ready: true, uploads_open: st.uploads_open, booth_open: st.booth_open, gallery_open: st.gallery_open,
+    free_location: st.free_location, limit: st.take_limit, used: session?.used ?? 0,
+    frames: [...BUILTIN_FRAMES, ...rows.map(f => ({ id: f.id, name: f.name, slots: f.slots, url: publicUrl('frames', f.path) }))],
+  };
+});
