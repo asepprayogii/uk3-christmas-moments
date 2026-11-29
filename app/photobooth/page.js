@@ -4,9 +4,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, openCamera, toBlob, makeCanvas, loadImage, download, placement } from '../../lib/client';
 import { BUILTIN_FRAMES } from '../../lib/builtin';
 import Loading from '../../components/Loading';
+import TimerToggle from '../../components/TimerToggle';
+import FilterPicker from '../../components/FilterPicker';
+import { cssFilter, applyFilter } from '../../lib/filters';
 
 const W = 1080, H = 1920;
 const fresh = src => ({ src, zoom: 1, ox: 0, oy: 0 });
+const cache = new WeakMap(); // hasil filter per foto, foto asli tidak diubah
+function filtered(src, id) {
+  if (id === 'asli') return src;
+  let byId = cache.get(src);
+  if (!byId) cache.set(src, (byId = {}));
+  if (!byId[id]) { const c = makeCanvas(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); byId[id] = applyFilter(c, id); }
+  return byId[id];
+}
 
 export default function Photobooth() {
   const [info, setInfo] = useState(null);
@@ -19,6 +30,8 @@ export default function Photobooth() {
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState('user');
   const [n, setN] = useState(0);
+  const [timerOn, setTimerOn] = useState(false);
+  const [filter, setFilter] = useState('asli');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const canvas = useRef(null), video = useRef(null), timer = useRef(null);
@@ -37,11 +50,12 @@ export default function Photobooth() {
       if (cam && i === active && v?.videoWidth) {
         const p = placement({ zoom: 1, ox: 0, oy: 0 }, v.videoWidth, v.videoHeight, s);
         if (facing === 'user') { g.translate(2 * s.x + s.w, 0); g.scale(-1, 1); }
+        if ('filter' in g) g.filter = cssFilter(filter);
         g.drawImage(v, p.x, p.y, p.w, p.h);
       } else if (items[i]) {
         const { src } = items[i];
         const p = placement(items[i], src.width, src.height, s);
-        g.drawImage(src, p.x, p.y, p.w, p.h);
+        g.drawImage(filtered(src, filter), p.x, p.y, p.w, p.h);
       } else {
         g.fillStyle = '#154230'; g.fillRect(s.x, s.y, s.w, s.h);
         g.fillStyle = '#E6E2DA'; g.font = '700 110px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -52,7 +66,7 @@ export default function Photobooth() {
     if (overlay) g.drawImage(overlay, 0, 0, W, H);
     if (guides) { const s = frame.slots[active]; g.strokeStyle = '#E6E2DA'; g.lineWidth = 7; g.setLineDash([22, 18]); g.strokeRect(s.x + 14, s.y + 14, s.w - 28, s.h - 28); g.setLineDash([]); }
     if (n > 0) { const s = frame.slots[active]; g.fillStyle = '#E6E2DA'; g.strokeStyle = '#101111'; g.lineWidth = 14; g.font = '900 300px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(String(n), s.x + s.w / 2, s.y + s.h / 2); g.fillText(String(n), s.x + s.w / 2, s.y + s.h / 2); }
-  }, [frame, overlay, items, active, cam, facing, n]);
+  }, [frame, overlay, items, active, cam, facing, n, filter]);
 
   useEffect(() => {
     if (result) return;
@@ -83,18 +97,23 @@ export default function Photobooth() {
     if (empty >= 0) setActive(empty);
   }
 
+  function snap() {
+    const v = video.current;
+    if (!v?.videoWidth) return setError('Kamera belum siap. Coba lagi.');
+    const shot = makeCanvas(v.videoWidth, v.videoHeight), g = shot.getContext('2d');
+    if (facing === 'user') { g.translate(shot.width, 0); g.scale(-1, 1); }
+    g.drawImage(v, 0, 0);
+    put(shot); setCam(false);
+  }
+
   function shoot() {
+    if (!timerOn) return snap();
     let c = 3; setN(c);
     timer.current = setInterval(() => {
       c -= 1; setN(c);
       if (c > 0) return;
       clearInterval(timer.current);
-      const v = video.current;
-      if (!v?.videoWidth) return setError('Kamera belum siap. Coba lagi.');
-      const shot = makeCanvas(v.videoWidth, v.videoHeight), g = shot.getContext('2d');
-      if (facing === 'user') { g.translate(shot.width, 0); g.scale(-1, 1); }
-      g.drawImage(v, 0, 0);
-      put(shot); setCam(false);
+      snap();
     }, 1000);
   }
 
@@ -188,16 +207,18 @@ export default function Photobooth() {
     {error && <div className="notice" role="alert">{error}</div>}
     <div className="layouts" style={{ gridTemplateColumns: `repeat(${frame.slots.length}, minmax(0,1fr))` }}>
       {items.map((it, i) => <button key={i} aria-pressed={i === active} disabled={n > 0} aria-label={`Kotak ${i + 1}${it ? ', terisi' : ''}`} onClick={() => setActive(i)}>{i + 1}{it ? ' ✓' : ''}</button>)}</div>
+    <FilterPicker value={filter} disabled={n > 0} onChange={setFilter} />
     {current && !cam && <>
       <p className="hand">Geser foto di pratinjau untuk pas-in wajah.</p>
       <label>Zoom<input type="range" min="1" max="3" step="0.02" value={current.zoom} onChange={e => adjust(active, it => ({ ...it, zoom: Number(e.target.value) }))} /></label>
       <button className="btn line" onClick={() => adjust(active, it => fresh(it.src))}>Reset posisi</button></>}
     <div className="dock">
       {cam ? <>
+        <TimerToggle on={timerOn} onChange={setTimerOn} disabled={n > 0} />
         <button className="btn" disabled={!ready || n > 0} onClick={shoot}>Ambil foto</button>
-        <div className="two"><button className="btn line" disabled={n > 0} onClick={() => setFacing(facing === 'user' ? 'environment' : 'user')}>Balik kamera</button><button className="btn line" onClick={() => setCam(false)}>Tutup kamera</button></div>
+        <div className="two"><button className="btn line" disabled={n > 0} onClick={() => { setReady(false); setFacing(facing === 'user' ? 'environment' : 'user'); }}>Balik kamera</button><button className="btn line" onClick={() => setCam(false)}>Tutup kamera</button></div>
       </> : <>
-        <div className="two"><button className="btn paper" onClick={() => setCam(true)}>{current ? 'Foto ulang' : 'Buka kamera'}</button>
+        <div className="two"><button className="btn paper" onClick={() => { setReady(false); setCam(true); }}>{current ? 'Foto ulang' : 'Buka kamera'}</button>
           <label className="btn line">{current ? 'Ganti dari galeri' : 'Pilih dari galeri'}<input type="file" accept="image/*" onChange={pick} /></label></div>
         <button className="btn" disabled={!filled || !overlay} onClick={finish}>{filled ? 'Buat hasil' : `Isi ${items.filter(x => !x).length} kotak lagi`}</button>
       </>}

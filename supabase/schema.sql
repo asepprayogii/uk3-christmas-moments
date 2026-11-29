@@ -8,10 +8,13 @@ create table if not exists settings (
   uploads_open boolean not null default true,
   booth_open boolean not null default true,
   gallery_open boolean not null default true,
-  take_limit int not null default 10,
+  take_limit int not null default 15,
   report_threshold int not null default 3,
   max_storage_mb int not null default 900
 );
+-- Buka serentak (aman dijalankan pada database yang sudah ada)
+alter table settings add column if not exists sealed boolean not null default false;
+alter table settings add column if not exists reveal_at timestamptz;
 insert into settings (id) values (1) on conflict do nothing;
 
 create table if not exists sessions (
@@ -81,6 +84,9 @@ alter table photos enable row level security;
 alter table reports enable row level security;
 alter table frames enable row level security;
 alter table login_fails enable row level security;
+-- Izin untuk server (sebagian project Supabase tidak memberikannya otomatis)
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table settings, sessions, takes, photos, reports, frames, login_fails to service_role;
 revoke execute on function take_shot(uuid), report_photo(uuid, uuid), storage_bytes() from public, anon, authenticated;
 grant execute on function take_shot(uuid), report_photo(uuid, uuid), storage_bytes() to service_role;
 

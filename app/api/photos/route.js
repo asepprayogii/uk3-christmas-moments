@@ -1,17 +1,22 @@
 import crypto from 'node:crypto';
-import { route, db, ok, settings, getSession, checkPlace, publicUrl, isUuid, HttpError } from '../../../lib/server';
+import { route, db, ok, settings, getSession, checkPlace, publicUrl, isUuid, isSealed, HttpError } from '../../../lib/server';
 export const dynamic = 'force-dynamic';
 const PAGE = 20;
 
 export const GET = route(async req => {
   const st = await settings();
   if (!st.gallery_open) return { open: false, photos: [] };
+  const counted = await db().from('photos').select('id', { count: 'exact', head: true }).eq('hidden', false);
+  if (counted.error) throw counted.error;
+  const total = counted.count ?? 0;
+  // Selama tersegel, tidak ada alamat foto yang dikirim ke pengunjung
+  if (isSealed(st)) return { open: true, sealed: true, reveal_at: st.reveal_at, total, photos: [] };
   let q = db().from('photos').select('id,path,thumb_path,created_at').eq('hidden', false).order('created_at', { ascending: false }).limit(PAGE);
   const before = new URL(req.url).searchParams.get('before');
   if (before) q = q.lt('created_at', before);
   const rows = ok(await q);
   return {
-    open: true, more: rows.length === PAGE,
+    open: true, total, more: rows.length === PAGE,
     photos: rows.map(p => ({ id: p.id, created_at: p.created_at, url: publicUrl('photos', p.path), thumb: publicUrl('photos', p.thumb_path) })),
   };
 });

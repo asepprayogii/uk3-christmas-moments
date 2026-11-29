@@ -5,7 +5,8 @@ import { api, loadImage, makeCanvas, toBlob } from '../../lib/client';
 import { detectSlots } from '../../lib/slots';
 import Loading from '../../components/Loading';
 
-const SWITCHES = [['free_location', 'Mode Bebas Lokasi'], ['uploads_open', 'Unggahan'], ['booth_open', 'Photobooth'], ['gallery_open', 'Galeri']];
+const SWITCHES = [['free_location', 'Mode Bebas Lokasi'], ['uploads_open', 'Unggahan'], ['booth_open', 'Photobooth'], ['gallery_open', 'Galeri'], ['sealed', 'Segel album (buka serentak)']];
+const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const NUMBERS = [['radius_m', 'Radius (meter)'], ['take_limit', 'Jepretan per browser'], ['report_threshold', 'Sembunyikan setelah laporan'], ['max_storage_mb', 'Batas penyimpanan (MB)'], ['lat', 'Latitude gedung'], ['lng', 'Longitude gedung']];
 
 export default function Admin() {
@@ -53,7 +54,9 @@ function Settings() {
   }
   return <>
     <p>Penyimpanan foto: <b>{(data.storage_bytes / 1048576).toFixed(1)} MB</b> dari {s.max_storage_mb} MB</p>
-    <div>{SWITCHES.map(([k, t]) => <div className="row" key={k}><span>{t}</span><button role="switch" aria-checked={s[k]} aria-label={t} className="switch" onClick={() => set(k, !s[k])}>{s[k] ? 'AKTIF' : 'MATI'}</button></div>)}
+    <div>{SWITCHES.map(([k, t]) => <div className="row" key={k}><span>{t}</span><button role="switch" aria-checked={!!s[k]} aria-label={t} className="switch" onClick={() => set(k, !s[k])}>{s[k] ? 'AKTIF' : 'MATI'}</button></div>)}
+      <label className="row"><span>Jadwal buka otomatis (boleh kosong)</span><input type="datetime-local" value={toLocal(s.reveal_at)} onChange={e => set('reveal_at', e.target.value ? new Date(e.target.value).toISOString() : null)} /></label>
+      <p className="row">{!s.sealed ? 'Album: TERBUKA, foto langsung tampil.' : s.reveal_at && Date.parse(s.reveal_at) <= Date.now() ? 'Album: TERBUKA karena jadwalnya sudah lewat. Ganti atau kosongkan jadwal untuk menyegel.' : s.reveal_at ? 'Album: TERSEGEL sampai jadwal di atas.' : 'Album: TERSEGEL sampai segel dimatikan.'}</p>
       {NUMBERS.map(([k, t]) => <label className="row" key={k}><span>{t}</span><input type="number" step="any" value={s[k]} onChange={e => set(k, e.target.value)} /></label>)}</div>
     <button className="btn line" onClick={here}>Pakai lokasi saya sekarang</button>
     {msg && <div className="notice" role="status">{msg}</div>}
