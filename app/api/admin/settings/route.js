@@ -1,7 +1,7 @@
 import { route, db, ok, settings, requireAdmin, HttpError } from '../../../../lib/server';
 export const dynamic = 'force-dynamic';
-const BOOL = ['free_location', 'uploads_open', 'booth_open', 'gallery_open', 'sealed'];
-const NUM = { radius_m: [20, 5000], take_limit: [1, 100], report_threshold: [1, 50], max_storage_mb: [50, 90000], lat: [-90, 90], lng: [-180, 180] };
+const BOOL = ['free_location', 'uploads_open', 'booth_open', 'gallery_open', 'sealed', 'map_search'];
+const NUM = { radius_m: [20, 5000], take_limit: [1, 100], max_storage_mb: [50, 90000], lat: [-90, 90], lng: [-180, 180] };
 
 export const GET = route(async () => {
   await requireAdmin();

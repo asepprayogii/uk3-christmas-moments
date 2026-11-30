@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
+import { thumbPath } from '../../../../lib/frames';
 import { route, db, ok, requireAdmin, publicUrl, isUuid, HttpError } from '../../../../lib/server';
 export const dynamic = 'force-dynamic';
 
 export const GET = route(async () => {
   await requireAdmin();
   const rows = ok(await db().from('frames').select('*').order('created_at'));
-  return { frames: rows.map(f => ({ ...f, url: publicUrl('frames', f.path) })) };
+  return { frames: rows.map(f => ({ ...f, url: publicUrl('frames', f.path), thumb: publicUrl('frames', thumbPath(f.path)) })) };
 });
 
 function validSlots(s) {
@@ -19,8 +20,9 @@ export const POST = route(async req => {
   // Langkah 1: minta alamat unggah langsung ke Storage (melewati batas ukuran Vercel)
   if (body.step === 'url') {
     const path = `${crypto.randomUUID()}.png`;
-    const data = ok(await db().storage.from('frames').createSignedUploadUrl(path));
-    return { path, signedUrl: data.signedUrl };
+    const bucket = db().storage.from('frames');
+    const [full, small] = await Promise.all([bucket.createSignedUploadUrl(path), bucket.createSignedUploadUrl(thumbPath(path))]);
+    return { path, signedUrl: ok(full).signedUrl, thumbSignedUrl: ok(small).signedUrl };
   }
   // Langkah 2: simpan data frame
   const name = String(body.name || '').trim().slice(0, 40);
@@ -42,5 +44,5 @@ export const DELETE = route(async req => {
   if (!isUuid(id)) throw new HttpError(400, 'Data tidak valid.');
   const f = ok(await db().from('frames').select('path').eq('id', id).single());
   ok(await db().from('frames').delete().eq('id', id));
-  ok(await db().storage.from('frames').remove([f.path]));
+  ok(await db().storage.from('frames').remove([f.path, thumbPath(f.path)]));
 });

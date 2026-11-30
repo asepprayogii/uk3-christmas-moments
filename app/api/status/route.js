@@ -1,4 +1,5 @@
 import { BUILTIN_FRAMES } from '../../../lib/builtin';
+import { thumbPath } from '../../../lib/frames';
 import { route, db, ok, settings, getSession, publicUrl, isSealed } from '../../../lib/server';
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,7 @@ export const GET = route(async () => {
   const rows = ok(framed);
   return {
     ready: true, uploads_open: st.uploads_open, booth_open: st.booth_open, gallery_open: st.gallery_open, sealed: isSealed(st),
-    free_location: st.free_location, limit: st.take_limit, used: session?.used ?? 0,
-    frames: [...BUILTIN_FRAMES, ...rows.map(f => ({ id: f.id, name: f.name, slots: f.slots, url: publicUrl('frames', f.path) }))],
+    free_location: st.free_location, limit: st.take_limit, used: session?.used ?? 0, name: session?.name ?? null,
+    frames: [...BUILTIN_FRAMES, ...rows.map(f => ({ id: f.id, name: f.name, slots: f.slots, url: publicUrl('frames', f.path), thumb: publicUrl('frames', thumbPath(f.path)) }))],
   };
 });

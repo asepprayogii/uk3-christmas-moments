@@ -8,6 +8,8 @@ import Countdown from '../../components/Countdown';
 import TimerToggle from '../../components/TimerToggle';
 import FilterPicker from '../../components/FilterPicker';
 import Icon from '../../components/Icon';
+import { toast } from '../../lib/ui';
+import { cleanName, NAME_MAX } from '../../lib/names';
 
 const CACHE = 'uk3-status';
 const readCache = () => { try { return JSON.parse(sessionStorage.getItem(CACHE)); } catch { return null; } };
@@ -25,6 +27,9 @@ export default function Share() {
   const [flash, setFlash] = useState(0);
   const [place, setPlace] = useState({ state: 'wait', message: '' });
   const [code, setCode] = useState('');
+  const [editName, setEditName] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [pickedId, setPickedId] = useState(null);
   const video = useRef(null), timer = useRef(null), lock = useRef(false);
@@ -33,7 +38,25 @@ export default function Share() {
   const load = useCallback(() => api('/api/status').then(d => {
     setInfo(d); try { sessionStorage.setItem(CACHE, JSON.stringify(d)); } catch {}
   }).catch(e => setError(e.message)), []);
-  useEffect(() => { setInfo(readCache()); load(); startQueue(); return subscribe(setQueue); }, [load]);
+  useEffect(() => {
+    setInfo(readCache()); load(); startQueue();
+    try { setDraft(localStorage.getItem('uk3-name') || ''); } catch {}
+    return subscribe(setQueue);
+  }, [load]);
+
+  async function saveName(e) {
+    e.preventDefault(); setError('');
+    const clean = cleanName(draft);
+    if (!clean) return setError('Isi nama 2 sampai 20 karakter.');
+    setSavingName(true);
+    try {
+      const res = await api('/api/name', { method: 'POST', json: { name: clean } });
+      try { localStorage.setItem('uk3-name', res.name); } catch {}
+      setInfo(i => { const next = { ...i, name: res.name }; try { sessionStorage.setItem(CACHE, JSON.stringify(next)); } catch {} return next; });
+      setEditName(false);
+    } catch (err) { setError(err.message); }
+    finally { setSavingName(false); }
+  }
 
   // Server menolak foto (misalnya pengaturan diubah panitia): ambil pengaturan terbaru
   const failures = queue.shots.filter(s => s.error).length;
@@ -64,7 +87,7 @@ export default function Share() {
       const first = !pos.current;
       pos.current = { lat: p.coords.latitude, lng: p.coords.longitude };
       if (first || Date.now() - checkedAt.current > 20000) check();
-    }, () => denied('Izinkan lokasi untuk memotret.'), { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 });
+    }, () => denied('Izinkan lokasi dulu, biar bisa cekrek.'), { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 });
     return () => navigator.geolocation.clearWatch(id);
   }, [info?.ready, needPlace, check]);
 
@@ -73,7 +96,10 @@ export default function Share() {
   const pending = queue.shots.filter(s => s.auto && !s.sent).length;
   const left = info?.ready ? Math.max(0, limit - used - pending) : null;
   const closed = !!info && (!info.ready || !info.uploads_open);
-  const camOn = !closed && left !== 0;
+  const name = info?.name || '';
+  const askName = !!info?.ready && !closed && left !== 0 && (!name || editName);
+  const camOn = !!name && !closed && !askName && left !== 0;
+  const canRename = used === 0 && pending === 0;
 
   // Kamera dibuka bersamaan dengan memuat pengaturan, supaya tidak menunggu
   useEffect(() => {
@@ -83,7 +109,7 @@ export default function Share() {
     openCamera(facing).then(s => {
       if (cancelled) return s.getTracks().forEach(t => t.stop());
       stream = s; if (video.current) video.current.srcObject = s;
-    }).catch(() => !cancelled && setError('Kamera tidak bisa dibuka. Izinkan kamera dan buka lewat Chrome atau Safari.'));
+    }).catch(() => !cancelled && setError('Kameranya belum bisa dibuka. Izinkan kamera, dan buka lewat Chrome atau Safari.'));
     return () => { cancelled = true; clearInterval(timer.current); lock.current = false; setN(0); stream?.getTracks().forEach(t => t.stop()); };
   }, [camOn, facing]);
 
@@ -113,7 +139,11 @@ export default function Share() {
       setFlash(x => x + 1);
       if (filterRef.current !== 'asli') { await new Promise(r => requestAnimationFrame(() => setTimeout(r))); applyFilter(out, filterRef.current); }
       const blob = await toBlob(out, 'image/jpeg', 0.9);
-      addShot(blob, needPlace ? { ...pos.current, code: usedCode.current } : {});
+      addShot(blob, needPlace ? { ...pos.current, code: usedCode.current } : {}, name);
+      const rest = left - 1;
+      if (rest === 5) toast('Tinggal 5 cekrek! Simpan buat momen paling seru.');
+      if (rest === 1) toast('Satu cekrek terakhir. Bikin yang paling berkesan!');
+      if (rest === 0) toast(`Jatahmu habis. Makasih sudah abadikan momennya, ${name}!`, 'good');
     } catch (e) { setError(e.message); }
     finally { lock.current = false; setWorking(false); }
   }
@@ -123,7 +153,24 @@ export default function Share() {
   const sending = shots.filter(s => s.auto && !s.sent && !s.error).length;
   const resend = () => retryAll(needPlace ? { ...pos.current, code: usedCode.current } : {});
   const message = error || notice;
-  const status = failures ? `${failures} foto gagal terkirim. Ketuk tumpukan.` : sending ? `Mengirim ${sending} foto...` : info?.sealed ? 'Jepretan masuk album, tampil saat dibuka.' : 'Setiap jepretan langsung tampil di beranda.';
+  const status = failures ? `${failures} foto nyangkut. Ketuk tumpukannya, ya.` : sending ? `Lagi nerbangin ${sending} foto...` : info?.sealed ? 'Cekrek! Disimpan dulu sampai album dibuka.' : 'Tiap cekrek langsung nongol di beranda \u2728';
+
+  if (askName) return (
+    <div className="page welcome">
+      <Link href="/" className="iconbtn" aria-label="Kembali ke beranda"><Icon name="back" /></Link>
+      <form onSubmit={saveName}>
+        <img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" width="104" />
+        <h1>Capture momen terbaikmu!</h1>
+        <p>Kamu punya <b>{limit}x</b> kesempatan cekrek. Pilih momen yang paling bikin senyum!</p>
+        <label>Biasa dipanggil siapa?
+          <input type="text" value={draft} maxLength={NAME_MAX} placeholder="mis. Asep" autoComplete="nickname" onChange={e => setDraft(e.target.value)} /></label>
+        <p className="small">Namamu nempel di pojok foto dan terkunci setelah cekrek pertama. Tiap foto langsung terbang{info.sealed ? ' ke album' : ' ke beranda'}.</p>
+        <p className="small">Nanti browser minta izin kamera{info.free_location ? '' : ' dan lokasi'}. Pilih <b>Izinkan</b>, ya.</p>
+        {error && <div className="notice" role="alert">{error}</div>}
+        <button className="btn" disabled={savingName}>{savingName ? 'Sebentar...' : 'Start Capturing'}</button>
+      </form>
+    </div>
+  );
 
   return (
     <div className="screen">
@@ -140,15 +187,15 @@ export default function Share() {
             {flash > 0 && <div className="flash" key={flash} />}
             <Countdown n={n} />
             {needPlace && place.state !== 'ok' && <div className="gate">
-              {place.state === 'wait' ? <p>Mencari lokasi...</p> : <>
+              {place.state === 'wait' ? <p>Lagi cari lokasimu...</p> : <>
                 <p role="alert">{place.message}</p>
                 <button type="button" className="btn paper" onClick={() => check()}>Cek lagi</button>
                 <form onSubmit={e => { e.preventDefault(); if (code.trim()) check(code.trim()); }}>
                   <input type="text" aria-label="Kode panitia" placeholder="Kode panitia" value={code} onChange={e => setCode(e.target.value)} autoCapitalize="characters" />
                   <button className="btn">Pakai</button></form></>}
             </div>}
-          </> : <div className="gate solid">
-            <p>{!info?.ready ? 'Fitur ini belum aktif.' : !info.uploads_open ? 'Unggahan sedang ditutup panitia.' : `Jatah ${limit} jepretanmu sudah dipakai.`}</p>
+          </> : !info ? <div className="gate solid"><p>Siap-siap pose...</p></div> : <div className="gate solid">
+            <p>{!info?.ready ? 'Fitur ini belum aktif.' : !info.uploads_open ? 'Sesi cekrek lagi ditutup panitia.' : `Jatah ${limit}x cekrekmu sudah habis. Makasih sudah abadikan momennya!`}</p>
             <Link href="/" className="btn paper">Lihat beranda</Link>
           </div>}
           {message && <div className="toast" role="alert">{message}</div>}
@@ -167,16 +214,17 @@ export default function Share() {
           <button type="button" className="iconbtn round" aria-label="Balik kamera" disabled={!camOn || n > 0 || working} onClick={() => { setReady(false); setFacing(facing === 'user' ? 'environment' : 'user'); }}><Icon name="flip" /></button>
         </div>
         <p className="hint" role="status">{status}</p>
+        {name && <p className="who-line">Sebagai <b>{name}</b>{canRename && <button type="button" className="textbtn" onClick={() => { setDraft(name); setEditName(true); }}>Ganti</button>}</p>}
       </footer>
 
       {sheet && <div className="overlay" role="dialog" aria-modal="true" aria-label="Hasil jepretanmu">
         <div className="page">
           <header className="topbar flush">
             <button type="button" className="iconbtn" aria-label={picked ? 'Semua foto' : 'Tutup'} onClick={() => (picked ? setPickedId(null) : setSheet(false))}><Icon name="back" /></button>
-            <h2>{picked ? 'Foto' : 'Jepretanmu'}</h2><span />
+            <h2>{picked ? 'Your Moment' : 'Your Moments'}</h2><span />
           </header>
           {!picked ? <>
-            {!shots.length && <div className="state"><p>Belum ada jepretan.</p></div>}
+            {!shots.length && <div className="state"><p>Masih kosong. Cekrek pertamamu ditunggu!</p></div>}
             {failures > 0 && <button type="button" className="btn" onClick={resend}>Kirim ulang yang gagal</button>}
             <div className="rollgrid">{shots.map((s, i) => {
               const tag = s.sent ? '' : !s.auto ? 'Tidak dikirim' : s.error ? 'Gagal' : 'Mengirim';

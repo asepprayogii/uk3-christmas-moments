@@ -6,9 +6,13 @@ export const GET = route(async req => {
   const q = new URL(req.url).searchParams;
   const page = Math.max(0, Number(q.get('page')) || 0);
   const flagged = q.get('filter') === 'reported';
-  let query = db().from('photos').select(`id,path,thumb_path,hidden,created_at,reports${flagged ? '!inner' : ''}(session_id)`).order('created_at', { ascending: false }).range(page * 24, page * 24 + 23);
-  const rows = ok(await query);
-  return { more: rows.length === 24, photos: rows.map(p => ({ id: p.id, hidden: p.hidden, reports: p.reports.length, url: publicUrl('photos', p.path), thumb: publicUrl('photos', p.thumb_path) })) };
+  const query = db().from('photos').select(`id,path,thumb_path,hidden,author,created_at,reports${flagged ? '!inner' : ''}(reason,note)`).order('created_at', { ascending: false }).range(page * 24, page * 24 + 23);
+  const [listed, reported] = await Promise.all([query, db().from('reports').select('photo_id')]);
+  const rows = ok(listed);
+  return {
+    more: rows.length === 24, reportedCount: new Set(ok(reported).map(r => r.photo_id)).size,
+    photos: rows.map(p => ({ id: p.id, hidden: p.hidden, author: p.author, created_at: p.created_at, reports: p.reports, url: publicUrl('photos', p.path), thumb: publicUrl('photos', p.thumb_path) })),
+  };
 });
 
 export const POST = route(async req => {

@@ -52,6 +52,14 @@ create table if not exists frames (
 );
 create table if not exists login_fails (ip text not null, at timestamptz not null default now());
 
+-- Nama peserta dan alasan laporan (aman dijalankan pada database yang sudah ada)
+alter table settings add column if not exists map_search boolean not null default true;
+alter table sessions add column if not exists name text;
+alter table photos add column if not exists author text;
+alter table reports add column if not exists reason text;
+alter table reports add column if not exists note text;
+alter table reports add column if not exists created_at timestamptz not null default now();
+
 -- Pakai 1 jatah untuk satu jepretan. Diulang dengan id yang sama tidak memotong jatah lagi.
 create or replace function take_shot_id(p_session uuid, p_id uuid) returns boolean language plpgsql as $$
 begin
@@ -64,16 +72,6 @@ begin
   if not found then return false; end if;
   insert into takes (id, session_id) values (p_id, p_session);
   return true;
-end $$;
-
-create or replace function report_photo(p_photo uuid, p_session uuid) returns void language plpgsql as $$
-begin
-  perform 1 from photos where id = p_photo for update;
-  insert into reports values (p_photo, p_session) on conflict do nothing;
-  if found then
-    update photos set hidden = true where id = p_photo
-      and (select count(*) from reports where photo_id = p_photo) >= (select report_threshold from settings where id = 1);
-  end if;
 end $$;
 
 create or replace function storage_bytes() returns bigint language sql as
@@ -90,8 +88,8 @@ alter table login_fails enable row level security;
 -- Izin untuk server (sebagian project Supabase tidak memberikannya otomatis)
 grant usage on schema public to service_role;
 grant select, insert, update, delete on table settings, sessions, takes, photos, reports, frames, login_fails to service_role;
-revoke execute on function take_shot_id(uuid, uuid), report_photo(uuid, uuid), storage_bytes() from public, anon, authenticated;
-grant execute on function take_shot_id(uuid, uuid), report_photo(uuid, uuid), storage_bytes() to service_role;
+revoke execute on function take_shot_id(uuid, uuid), storage_bytes() from public, anon, authenticated;
+grant execute on function take_shot_id(uuid, uuid), storage_bytes() to service_role;
 
 -- STORAGE
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { cleanName } from '../../../lib/names';
 import { route, db, ok, settings, ensureSession, checkPlace, publicUrl, isUuid, isSealed, HttpError } from '../../../lib/server';
 export const dynamic = 'force-dynamic';
 const PAGE = 20;
@@ -12,16 +13,16 @@ export const GET = route(async req => {
   if (isSealed(st)) {
     const c = await countQuery;
     if (c.error) throw c.error;
-    return { open: true, sealed: true, reveal_at: st.reveal_at, total: c.count ?? 0, photos: [] };
+    return { open: true, limit: st.take_limit, sealed: true, reveal_at: st.reveal_at, total: c.count ?? 0, photos: [] };
   }
-  let q = db().from('photos').select('id,path,thumb_path,created_at').eq('hidden', false).order('created_at', { ascending: false }).limit(PAGE);
+  let q = db().from('photos').select('id,path,thumb_path,author,created_at').eq('hidden', false).order('created_at', { ascending: false }).limit(PAGE);
   if (before) q = q.lt('created_at', before);
   const [counted, listed] = await Promise.all([countQuery, q]);
   if (counted.error) throw counted.error;
   const rows = ok(listed);
   return {
-    open: true, total: counted.count ?? 0, more: rows.length === PAGE,
-    photos: rows.map(p => ({ id: p.id, created_at: p.created_at, url: publicUrl('photos', p.path), thumb: publicUrl('photos', p.thumb_path) })),
+    open: true, limit: st.take_limit, total: counted.count ?? 0, more: rows.length === PAGE,
+    photos: rows.map(p => ({ id: p.id, author: p.author, created_at: p.created_at, url: publicUrl('photos', p.path), thumb: publicUrl('photos', p.thumb_path) })),
   };
 });
 
@@ -45,7 +46,11 @@ export const POST = route(async req => {
   const [session, stored] = await Promise.all([ensureSession(), db().rpc('storage_bytes')]);
   if (Number(ok(stored)) + image.length + thumb.length > st.max_storage_mb * 1024 * 1024) throw new HttpError(507, 'Penyimpanan acara sudah penuh. Hubungi panitia.');
 
-  if (!ok(await db().rpc('take_shot_id', { p_session: session.id, p_id: shotId }))) throw new HttpError(410, 'Jatah jepretanmu sudah habis.');
+  const author = session.name || cleanName(form.get('name'));
+  if (!author) throw new HttpError(400, 'Isi namamu dulu.');
+  if (!session.name) ok(await db().from('sessions').update({ name: author }).eq('id', session.id));
+
+  if (!ok(await db().rpc('take_shot_id', { p_session: session.id, p_id: shotId }))) throw new HttpError(410, 'Yah, jatah cekrekmu sudah habis.');
   const done = async () => ({ used: ok(await db().from('sessions').select('used').eq('id', session.id).single()).used, limit: st.take_limit });
 
   // Satu jepretan hanya bisa disimpan sekali
@@ -60,7 +65,7 @@ export const POST = route(async req => {
   try {
     const sent = await Promise.all([bucket.upload(path, image, { contentType: 'image/jpeg' }), bucket.upload(thumbPath, thumb, { contentType: 'image/jpeg' })]);
     sent.forEach(ok);
-    ok(await db().from('photos').insert({ take_id: shotId, path, thumb_path: thumbPath, bytes: image.length + thumb.length }));
+    ok(await db().from('photos').insert({ take_id: shotId, author, path, thumb_path: thumbPath, bytes: image.length + thumb.length }));
   } catch (e) {
     await bucket.remove([path, thumbPath]);
     await db().from('takes').update({ claimed: false }).eq('id', shotId);
