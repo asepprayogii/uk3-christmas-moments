@@ -1,3 +1,4 @@
+import Icon from './Icon';
 export default function TimerToggle({ on, onChange, disabled }) {
-  return <button type="button" className="timer" aria-pressed={on} disabled={disabled} onClick={() => onChange(!on)}>Timer: {on ? '3 detik' : 'Mati'}</button>;
+  return <button type="button" className="timer" aria-pressed={on} aria-label={`Timer ${on ? '3 detik' : 'mati'}`} disabled={disabled} onClick={() => onChange(!on)}><Icon name="timer" /><span>{on ? '3s' : 'Off'}</span></button>;
 }

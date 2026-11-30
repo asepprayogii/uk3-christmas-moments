@@ -6,6 +6,7 @@ import { BUILTIN_FRAMES } from '../../lib/builtin';
 import Loading from '../../components/Loading';
 import TimerToggle from '../../components/TimerToggle';
 import FilterPicker from '../../components/FilterPicker';
+import Icon from '../../components/Icon';
 import { cssFilter, applyFilter } from '../../lib/filters';
 
 const W = 1080, H = 1920;
@@ -88,6 +89,7 @@ export default function Photobooth() {
 
   async function choose(f) {
     setError(''); setFrame(f); setOverlay(null); setItems(Array(f.slots.length).fill(null)); setActive(0);
+    setReady(false); setCam(true); // kamera langsung terbuka
     try { setOverlay(await loadImage(f.url, true)); } catch { setError('Frame gagal dimuat. Kembali lalu pilih lagi.'); }
   }
 
@@ -95,6 +97,7 @@ export default function Photobooth() {
     const next = [...items]; next[active] = fresh(src); setItems(next);
     const empty = next.findIndex(x => !x);
     if (empty >= 0) setActive(empty);
+    else setCam(false); // semua kotak terisi
   }
 
   function snap() {
@@ -103,7 +106,7 @@ export default function Photobooth() {
     const shot = makeCanvas(v.videoWidth, v.videoHeight), g = shot.getContext('2d');
     if (facing === 'user') { g.translate(shot.width, 0); g.scale(-1, 1); }
     g.drawImage(v, 0, 0);
-    put(shot); setCam(false);
+    put(shot);
   }
 
   function shoot() {
@@ -138,8 +141,12 @@ export default function Photobooth() {
 
   const point = e => { const r = canvas.current.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
   function down(e) {
-    if (cam) return;
     const p = point(e);
+    if (cam) {
+      const i = frame.slots.findIndex(s => p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h);
+      if (i >= 0 && n === 0) setActive(i);
+      return;
+    }
     if (!pointers.current.size) {
       const i = frame.slots.findIndex(s => p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h);
       if (i < 0) return;
@@ -175,12 +182,12 @@ export default function Photobooth() {
   function again() { URL.revokeObjectURL(result.url); setResult(null); setFrame(null); setItems([]); }
 
   if (!info) return <div className="page"><Loading /></div>;
-  if (!info.booth_open) return <div className="page"><Link href="/" className="back">&#8592; Beranda</Link><div className="state"><h1>Photobooth istirahat dulu</h1><p className="hand">Panitia sedang menutupnya. Yuk, nikmati acaranya.</p></div></div>;
+  if (!info.booth_open) return <div className="page"><Link href="/" className="back">&#8592; Beranda</Link><div className="state"><h1>Photobooth istirahat dulu</h1><p>Panitia sedang menutupnya. Yuk, nikmati acaranya.</p></div></div>;
 
   if (result) return <div className="page">
     <h1>Jadi, nih!</h1>
     <img className="result" src={result.url} alt="Hasil foto dengan frame" />
-    <p>Simpan dulu. Foto ini tidak disimpan di server.</p>
+    <p className="center">Download dulu. Foto ini tidak disimpan di server.</p>
     <div className="dock"><button className="btn" onClick={() => download(result.blob, fileName())}>Download Photo</button>
       <div className="two"><button className="btn paper" onClick={share}>Bagikan file</button><button className="btn line" onClick={again}>Buat lagi</button></div></div>
   </div>;
@@ -199,29 +206,39 @@ export default function Photobooth() {
   }
 
   const filled = items.every(Boolean), current = items[active];
-  return <div className="page wide">
-    <button className="back btn line" onClick={() => { if (!items.some(Boolean) || window.confirm('Ganti frame? Foto yang sudah diisi akan hilang.')) { setCam(false); setFrame(null); } }}>Ganti frame</button>
-    <h2>Kotak {active + 1} dari {frame.slots.length}</h2>
-    <canvas ref={canvas} className="stage" width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Pratinjau frame. Ketuk kotak untuk memilih, geser untuk mengatur posisi." />
-    <video ref={video} className="offscreen" autoPlay playsInline muted onLoadedData={() => setReady(true)} />
-    {error && <div className="notice" role="alert">{error}</div>}
-    <div className="layouts" style={{ gridTemplateColumns: `repeat(${frame.slots.length}, minmax(0,1fr))` }}>
-      {items.map((it, i) => <button key={i} aria-pressed={i === active} disabled={n > 0} aria-label={`Kotak ${i + 1}${it ? ', terisi' : ''}`} onClick={() => setActive(i)}>{i + 1}{it ? ' ✓' : ''}</button>)}</div>
-    <FilterPicker value={filter} disabled={n > 0} onChange={setFilter} />
-    {current && !cam && <>
-      <p className="hand">Geser foto di pratinjau untuk pas-in wajah.</p>
-      <label>Zoom<input type="range" min="1" max="3" step="0.02" value={current.zoom} onChange={e => adjust(active, it => ({ ...it, zoom: Number(e.target.value) }))} /></label>
-      <button className="btn line" onClick={() => adjust(active, it => fresh(it.src))}>Reset posisi</button></>}
-    <div className="dock">
-      {cam ? <>
-        <TimerToggle on={timerOn} onChange={setTimerOn} disabled={n > 0} />
-        <button className="btn" disabled={!ready || n > 0} onClick={shoot}>Ambil foto</button>
-        <div className="two"><button className="btn line" disabled={n > 0} onClick={() => { setReady(false); setFacing(facing === 'user' ? 'environment' : 'user'); }}>Balik kamera</button><button className="btn line" onClick={() => setCam(false)}>Tutup kamera</button></div>
-      </> : <>
-        <div className="two"><button className="btn paper" onClick={() => { setReady(false); setCam(true); }}>{current ? 'Foto ulang' : 'Buka kamera'}</button>
-          <label className="btn line">{current ? 'Ganti dari galeri' : 'Pilih dari galeri'}<input type="file" accept="image/*" onChange={pick} /></label></div>
-        <button className="btn" disabled={!filled || !overlay} onClick={finish}>{filled ? 'Buat hasil' : `Isi ${items.filter(x => !x).length} kotak lagi`}</button>
-      </>}
+  const done = items.filter(Boolean).length;
+  const gallery = (cls, label, children) => <label className={cls} aria-label={label}>{children}<input type="file" accept="image/*" onChange={pick} /></label>;
+  return <div className="screen">
+    <header className="topbar">
+      <button type="button" className="iconbtn" aria-label="Ganti frame" onClick={() => { if (!done || window.confirm('Ganti frame? Foto yang sudah diisi akan hilang.')) { setCam(false); setFrame(null); } }}><Icon name="back" /></button>
+      <p className="pill"><b>{done}</b> / {frame.slots.length} foto</p>
+      <TimerToggle on={timerOn} onChange={setTimerOn} disabled={n > 0} />
+    </header>
+
+    <div className="stagebox">
+      <canvas ref={canvas} className="stage" width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Pratinjau frame. Ketuk kotak untuk memilih, geser untuk mengatur posisi." />
+      {error && <div className="toast" role="alert">{error}</div>}
     </div>
+    <video ref={video} className="offscreen" autoPlay playsInline muted onLoadedData={() => setReady(true)} />
+
+    <footer className="controls">
+      {frame.slots.length > 1 && <div className="dots">{items.map((it, i) => <button type="button" key={i} aria-pressed={i === active} disabled={n > 0} aria-label={`Kotak ${i + 1}${it ? ', terisi' : ''}`} className={it ? 'on' : ''} onClick={() => setActive(i)}>{i + 1}</button>)}</div>}
+      <FilterPicker value={filter} disabled={n > 0} onChange={setFilter} />
+      {cam ? <div className="camrow">
+        {gallery('iconbtn round', 'Pilih dari galeri', <Icon name="image" />)}
+        <button type="button" className="shutter" disabled={!ready || n > 0} onClick={shoot} aria-label="Ambil foto"><span /></button>
+        <button type="button" className="iconbtn round" aria-label="Balik kamera" disabled={n > 0} onClick={() => { setReady(false); setFacing(facing === 'user' ? 'environment' : 'user'); }}><Icon name="flip" /></button>
+      </div> : <>
+        {current && <input type="range" aria-label="Zoom foto terpilih" min="1" max="3" step="0.02" value={current.zoom} onChange={e => adjust(active, it => ({ ...it, zoom: Number(e.target.value) }))} />}
+        <div className="two">
+          <button type="button" className="btn line" onClick={() => { setReady(false); setCam(true); }}>{current ? 'Foto ulang' : 'Kamera'}</button>
+          {gallery('btn line', undefined, 'Galeri')}
+        </div>
+        <button type="button" className="btn" disabled={!filled || !overlay} onClick={finish}>{filled ? 'Buat hasil' : `Isi ${frame.slots.length - done} kotak lagi`}</button>
+      </>}
+      {!cam && current && <p className="hint">Geser foto untuk mengatur posisi.</p>}
+      {cam && done > 0 && <button type="button" className="textbtn" disabled={n > 0} onClick={() => setCam(false)}>Atur foto yang sudah ada</button>}
+      {cam && done === 0 && <button type="button" className="textbtn" onClick={() => setCam(false)}>Tutup kamera</button>}
+    </footer>
   </div>;
 }

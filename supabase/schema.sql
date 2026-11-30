@@ -52,15 +52,18 @@ create table if not exists frames (
 );
 create table if not exists login_fails (ip text not null, at timestamptz not null default now());
 
--- Satu UPDATE bersyarat: aman walau banyak tab menekan bersamaan
-create or replace function take_shot(p_session uuid) returns uuid language plpgsql as $$
-declare new_id uuid;
+-- Pakai 1 jatah untuk satu jepretan. Diulang dengan id yang sama tidak memotong jatah lagi.
+create or replace function take_shot_id(p_session uuid, p_id uuid) returns boolean language plpgsql as $$
 begin
+  perform 1 from sessions where id = p_session for update; -- antre per browser
+  if exists (select 1 from takes where id = p_id) then
+    return exists (select 1 from takes where id = p_id and session_id = p_session);
+  end if;
   update sessions s set used = s.used + 1 from settings st
    where s.id = p_session and st.id = 1 and st.uploads_open and s.used < st.take_limit;
-  if not found then return null; end if;
-  insert into takes (session_id) values (p_session) returning id into new_id;
-  return new_id;
+  if not found then return false; end if;
+  insert into takes (id, session_id) values (p_id, p_session);
+  return true;
 end $$;
 
 create or replace function report_photo(p_photo uuid, p_session uuid) returns void language plpgsql as $$
@@ -87,8 +90,8 @@ alter table login_fails enable row level security;
 -- Izin untuk server (sebagian project Supabase tidak memberikannya otomatis)
 grant usage on schema public to service_role;
 grant select, insert, update, delete on table settings, sessions, takes, photos, reports, frames, login_fails to service_role;
-revoke execute on function take_shot(uuid), report_photo(uuid, uuid), storage_bytes() from public, anon, authenticated;
-grant execute on function take_shot(uuid), report_photo(uuid, uuid), storage_bytes() to service_role;
+revoke execute on function take_shot_id(uuid, uuid), report_photo(uuid, uuid), storage_bytes() from public, anon, authenticated;
+grant execute on function take_shot_id(uuid, uuid), report_photo(uuid, uuid), storage_bytes() to service_role;
 
 -- STORAGE
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values

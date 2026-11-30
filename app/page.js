@@ -2,11 +2,13 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { api, download } from '../lib/client';
+import { startQueue, subscribe } from '../lib/queue';
 import Loading from '../components/Loading';
 
 export default function Home() {
   const [state, setState] = useState({ loading: true, photos: [], more: false, open: true, sealed: false, revealAt: null, total: 0, error: '' });
   const [view, setView] = useState(null);
+  const [queue, setQueue] = useState({ shots: [] });
   const load = useCallback(async before => {
     try {
       const d = await api('/api/photos' + (before ? `?before=${encodeURIComponent(before)}` : ''));
@@ -14,6 +16,11 @@ export default function Home() {
     } catch (e) { setState(s => ({ ...s, loading: false, error: e.status === 503 ? 'Galeri belum disambungkan.' : e.message })); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // Foto yang masih dikirim tetap diproses, dan beranda diperbarui begitu terkirim
+  useEffect(() => { startQueue(); return subscribe(setQueue); }, []);
+  const sentCount = queue.shots.filter(s => s.sent).length;
+  const sending = queue.shots.filter(s => s.auto && !s.sent && !s.error).length;
+  useEffect(() => { if (sentCount) load(); }, [sentCount, load]);
   // Selama tersegel, cek berkala supaya album terbuka sendiri di semua HP
   useEffect(() => {
     if (!state.sealed) return;
@@ -39,28 +46,29 @@ export default function Home() {
   return (
     <div className="home">
       <header className="hero">
-        <span className="stamp">12 DES 2026</span>
+        <p className="date">12 Desember 2026</p>
         <h1>Natal UK3 2026</h1>
-        <p className="hand">Immanuel: Offline, But Never Disconnected</p>
+        <p>Immanuel: Offline, But Never Disconnected</p>
       </header>
       <main className="feed">
-        <h2>Cerita Natal kita</h2>
+        <div className="feedhead"><h2>Cerita Natal kita</h2></div>
+        {sending > 0 && <p className="hint" role="status">Mengirim {sending} fotomu...</p>}
         {!loading && !error && open && total > 0 && <p className="counter"><b>{total.toLocaleString('id-ID')}</b> momen sudah terkumpul</p>}
         {!loading && !error && open && sealed && <div className="state sealed">
           <span className="stamp">MASIH DISEGEL</span>
-          <p className="hand">Semua momen akan dibuka bersama-sama.</p>
+          <p>Semua momen akan dibuka bersama-sama.</p>
           <p>{revealAt ? `Dibuka ${new Date(revealAt).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Tunggu aba-aba dari panitia, ya.'}</p>
           <button className="btn line" onClick={() => load()}>Cek lagi</button>
         </div>}
         {loading && <Loading />}
         {error && <div className="state"><p>{error}</p><button className="btn line" onClick={() => load()}>Coba lagi</button></div>}
         {!loading && !error && !open && <div className="state"><p>Galeri sedang ditutup sebentar oleh panitia.</p></div>}
-        {!loading && !error && open && !sealed && !photos.length && <div className="state"><p className="hand">Belum ada cerita. Jadi yang pertama?</p></div>}
+        {!loading && !error && open && !sealed && !photos.length && <div className="state"><p>Belum ada cerita. Jadi yang pertama?</p></div>}
         {open && <div className="cards">{photos.map(p => (
           <figure className="polaroid" key={p.id}>
             <button className="openphoto" onClick={() => setView(p)} aria-label="Perbesar foto"><img src={p.thumb} alt="Momen Natal UK3" loading="lazy" /></button>
             <figcaption>
-              <span className="hand">{new Date(p.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>{new Date(p.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
               <button className="flag" onClick={() => report(p.id)} aria-label="Laporkan foto tidak pantas" title="Laporkan foto"><span aria-hidden="true">!</span></button>
             </figcaption>
           </figure>))}</div>}
