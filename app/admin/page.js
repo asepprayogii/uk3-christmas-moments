@@ -7,6 +7,9 @@ import { parseCoords } from '../../lib/coords';
 import Loading from '../../components/Loading';
 import { confirmUI, toast } from '../../lib/ui';
 import LocationMap from '../../components/LocationMap';
+import { BUILTIN_FRAMES } from '../../lib/builtin';
+
+const BUILTIN_NAMES = [...new Set(BUILTIN_FRAMES.map(f => f.name))];
 
 const SWITCHES = [
   ['uploads_open', 'Terima foto baru', 'Matikan untuk menutup kamera Share.'],
@@ -282,10 +285,10 @@ function Frames() {
     </section>
     <section className="panel">
       <h2>Frame yang diunggah</h2>
-      <p className="muted">Frame bawaan "Immanuel Klasik" (4 foto) selalu tersedia.</p>
+      <p className="muted">{BUILTIN_NAMES.length} desain bawaan selalu tersedia dalam 1, 2, 3, 4, dan 6 foto: {BUILTIN_NAMES.join(', ')}.</p>
       {frames?.length > 0 && <ul className="sets">{[...new Set(frames.filter(f => f.active).map(f => f.name))].map(d => {
         const have = new Set(frames.filter(f => f.active && f.name === d).map(f => f.slots.length));
-        if (d === 'Immanuel Klasik') have.add(4);
+        BUILTIN_FRAMES.filter(f => f.name === d).forEach(f => have.add(f.slots.length));
         const missing = [1, 2, 3, 4, 6].filter(k => !have.has(k));
         return <li key={d}><b>{d}</b><span>{missing.length ? `belum ada: ${missing.join(', ')} foto` : 'lengkap \u2713'}</span></li>;
       })}</ul>}

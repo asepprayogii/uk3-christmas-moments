@@ -8,6 +8,7 @@ import Countdown from '../../components/Countdown';
 import TimerToggle from '../../components/TimerToggle';
 import FilterPicker from '../../components/FilterPicker';
 import Icon from '../../components/Icon';
+import PhotoViewer from '../../components/PhotoViewer';
 import { toast } from '../../lib/ui';
 import { cleanName, NAME_MAX } from '../../lib/names';
 
@@ -149,10 +150,11 @@ export default function Share() {
   }
 
   const { shots, notice } = queue;
-  const picked = shots.find(s => s.takeId === pickedId);
   const sending = shots.filter(s => s.auto && !s.sent && !s.error).length;
   const resend = () => retryAll(needPlace ? { ...pos.current, code: usedCode.current } : {});
   const message = error || notice;
+  const closeViewer = useCallback(() => setPickedId(null), []);
+  const stateOf = s => (s.sent ? 'Terkirim \u2713' : !s.auto ? 'Tidak dikirim' : s.error ? 'Gagal' : 'Mengirim...');
   const status = failures ? `${failures} foto nyangkut. Ketuk tumpukannya, ya.` : sending ? `Lagi nerbangin ${sending} foto...` : info?.sealed ? 'Cekrek! Disimpan dulu sampai album dibuka.' : 'Tiap cekrek langsung nongol di beranda \u2728';
 
   if (askName) return (
@@ -220,27 +222,28 @@ export default function Share() {
       {sheet && <div className="overlay" role="dialog" aria-modal="true" aria-label="Hasil jepretanmu">
         <div className="page">
           <header className="topbar flush">
-            <button type="button" className="iconbtn" aria-label={picked ? 'Semua foto' : 'Tutup'} onClick={() => (picked ? setPickedId(null) : setSheet(false))}><Icon name="back" /></button>
-            <h2>{picked ? 'Your Moment' : 'Your Moments'}</h2><span />
+            <button type="button" className="iconbtn" aria-label="Tutup" onClick={() => setSheet(false)}><Icon name="back" /></button>
+            <h2>Your Moments</h2><span />
           </header>
-          {!picked ? <>
-            {!shots.length && <div className="state"><p>Masih kosong. Cekrek pertamamu ditunggu!</p></div>}
-            {failures > 0 && <button type="button" className="btn" onClick={resend}>Kirim ulang yang gagal</button>}
-            <div className="rollgrid">{shots.map((s, i) => {
-              const tag = s.sent ? '' : !s.auto ? 'Tidak dikirim' : s.error ? 'Gagal' : 'Mengirim';
-              return <button type="button" key={s.takeId} onClick={() => setPickedId(s.takeId)} aria-label={`Foto ${shots.length - i}, ${tag || 'terkirim'}`}>
-                <img src={s.url} alt="" />{tag && <span className={`tag${s.error ? ' bad' : ''}`}>{tag}</span>}</button>;
-            })}</div>
-          </> : <>
-            <img className="result" src={picked.url} alt="Foto pilihan" />
-            <p className="center">{picked.sent ? (info?.sealed ? 'Terkirim. Tampil saat album dibuka.' : 'Terkirim.') : !picked.auto ? 'Foto ini tidak dikirim.' : picked.error || 'Sedang dikirim...'}</p>
-            <div className="dock">
-              {picked.error && <button type="button" className="btn" onClick={resend}>Kirim ulang</button>}
-              <button type="button" className="btn paper" onClick={() => download(picked.blob, `UK3-Christmas-${picked.at}.jpg`)}>Download</button>
-            </div>
-          </>}
+          {!shots.length && <div className="state"><p>Masih kosong. Cekrek pertamamu ditunggu!</p></div>}
+          {failures > 0 && <button type="button" className="btn" onClick={resend}>Kirim ulang yang gagal</button>}
+          <div className="rollgrid">{shots.map((s, i) => {
+            const tag = s.sent ? '' : !s.auto ? 'Tidak dikirim' : s.error ? 'Gagal' : 'Mengirim';
+            return <button type="button" key={s.takeId} onClick={() => setPickedId(s.takeId)} aria-label={`Foto ${shots.length - i}, ${tag || 'terkirim'}`}>
+              <img src={s.url} alt="" />{tag && <span className={`tag${s.error ? ' bad' : ''}`}>{tag}</span>}</button>;
+          })}</div>
         </div>
       </div>}
+      {sheet && pickedId && shots.length > 0 && <PhotoViewer title="Your Moments" startKey={pickedId} onClose={closeViewer}
+        items={shots.map((s, i) => ({ key: s.takeId, src: s.url, alt: `Fotomu nomor ${shots.length - i}`, author: s.name, time: new Date(s.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), shot: s }))}
+        corner={({ shot }) => <span className={`shotstate${shot.error ? ' bad' : ''}`}>{stateOf(shot)}</span>}
+        footer={({ shot }) => <>
+          {(shot.error || (shot.sent && info?.sealed)) && <p className="center small" role="status">{shot.error || 'Tampil di beranda saat album dibuka.'}</p>}
+          <div className={shot.error ? 'two' : 'one'}>
+            {shot.error && <button type="button" className="btn" onClick={resend}>Kirim ulang</button>}
+            <button type="button" className="btn paper" onClick={() => download(shot.blob, `UK3-Christmas-${shot.at}.jpg`)}>Download</button>
+          </div>
+        </>} />}
     </div>
   );
 }

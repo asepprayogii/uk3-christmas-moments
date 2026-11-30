@@ -53,10 +53,6 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 .flag{width:44px;height:42px;margin-right:-6px;display:flex;align-items:center;justify-content:center;border:0;background:none;cursor:pointer}
 .flag:disabled{cursor:default}
 .flag span{width:20px;height:20px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--burgundy);border-radius:50%;color:var(--burgundy);font:700 11px/1 Verdana,sans-serif}
-.flag.onblack{margin:0}.flag.onblack span{width:26px;height:26px;border-color:var(--cream);color:var(--cream)}
-.bigshot{position:relative;align-self:center;height:min(64dvh,700px);max-width:100%;aspect-ratio:9/16}
-.bigshot img{width:100%;height:100%;object-fit:cover;border-radius:12px}
-.bigshot .nametag{left:10px;bottom:10px;font-size:14px}
 .home .btn{border-radius:8px 16px}
 .home .btn.paper{box-shadow:3px 4px 0 var(--green)}
 .home .homedock .btn:not(.paper){box-shadow:3px 4px 0 var(--burgundy)}
@@ -155,6 +151,32 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 .tag{position:absolute;left:4px;right:4px;bottom:4px;border-radius:8px;padding:2px;background:rgba(16,17,17,.8);color:var(--cream);font-size:11px;font-weight:700}
 .tag.bad{background:var(--burgundy)}
 .result{align-self:center;height:min(64dvh,700px);max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:12px}
+
+/* Penampil foto geser */
+.viewer{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;gap:6px;padding:8px 0 calc(10px + env(safe-area-inset-bottom));background:var(--black) radial-gradient(rgba(230,226,218,.07) 1px,transparent 1px) 0 0/5px 5px;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}}
+.viewhead{width:100%;max-width:480px;margin:0 auto;padding:0 12px;display:grid;grid-template-columns:72px minmax(0,1fr) 72px;align-items:center}
+.viewhead h2{text-align:center;font-size:19px}
+.viewcount{justify-self:end;padding:4px 10px;border-radius:20px;background:var(--soft);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.viewbody{position:relative;flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto}
+.viewtrack{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.viewtrack::-webkit-scrollbar{display:none}
+.viewslide{flex:0 0 100%;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always;container-type:size}
+.bigcard{--w:min(100cqw - 56px,(100cqh - 76px)*.5625);position:relative;width:calc(var(--w) + 18px);margin:8px 0 0;padding:9px 9px 0;background:var(--cream);color:var(--black);box-shadow:4px 10px 24px rgba(0,0,0,.6);transform:rotate(-.8deg)}
+.viewslide:nth-child(even) .bigcard{transform:rotate(.9deg)}
+.bigcard::before{content:'';position:absolute;z-index:1;top:-10px;left:50%;width:78px;height:22px;background:rgba(166,130,74,.82);transform:translateX(-50%) rotate(-3deg)}
+.bigphoto{position:relative;width:var(--w);aspect-ratio:9/16;background:var(--green) center/cover}
+.bigphoto img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-select:none;user-select:none}
+.bigphoto .nametag{left:10px;bottom:10px;font-size:14px}
+.bigcard figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;height:48px;padding:0 2px}
+.bigcard .flag span{width:24px;height:24px;font-size:13px}
+.shotstate{padding:3px 10px;border-radius:12px;background:var(--green);color:var(--cream);font-size:12px;font-weight:700;white-space:nowrap}
+.shotstate.bad{background:var(--burgundy)}
+.arrow{position:absolute;z-index:2;top:50%;width:40px;height:40px;margin-top:-20px;display:flex;align-items:center;justify-content:center;padding:0 0 4px;border:1px solid var(--edge);border-radius:50%;background:rgba(16,17,17,.62);color:var(--cream);font-size:28px;line-height:1;cursor:pointer}
+.arrow.prev{left:4px}.arrow.next{right:4px}
+.viewfoot{width:100%;max-width:420px;margin:0 auto;padding:0 18px;display:flex;flex-direction:column;gap:8px}
+.viewfoot .one{display:grid}
+.viewfoot .btn{border-radius:8px 16px}
 
 /* Pilih frame */
 .pickpage{padding-bottom:28px;max-width:520px}

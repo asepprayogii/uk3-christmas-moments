@@ -29,6 +29,9 @@ Setelah mengisi di Vercel, lakukan Redeploy. Halaman admin: `/admin`.
 - Pencarian hanya berjalan saat tombol Cari ditekan (tanpa saran otomatis), maksimal 1 permintaan per detik, dan bisa dimatikan di Pengaturan > Lanjutan.
 - Atribusi OpenStreetMap di peta tidak boleh dihapus.
 
+## Frame bawaan
+Gloria, Scrapbook Fun, Signal Noel, Reel Noel, Salam dari UK3, Bintang Timur. Masing-masing 1, 2, 3, 4, dan 6 foto (public/frames, daftar di lib/builtin.js). Hiasan masuk ke area foto paling dalam 20 px.
+
 ## Aturan file frame
 - PNG 9:16 (1080x1920). Lubang foto benar-benar transparan (bukan putih atau pola kotak-kotak).
 - Lubang tidak menyentuh tepi gambar, minimal sekitar 2% luas gambar, dan tidak terbelah hiasan.

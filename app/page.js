@@ -1,11 +1,14 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, download } from '../lib/client';
 import { startQueue, subscribe } from '../lib/queue';
 import Loading from '../components/Loading';
 import { toast } from '../lib/ui';
 import ReportSheet from '../components/ReportSheet';
+import PhotoViewer from '../components/PhotoViewer';
+
+const jam = iso => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
 export default function Home() {
   const [state, setState] = useState({ loading: true, photos: [], more: false, open: true, sealed: false, revealAt: null, total: 0, limit: 15, error: '' });
@@ -16,7 +19,16 @@ export default function Home() {
   const load = useCallback(async before => {
     try {
       const d = await api('/api/photos' + (before ? `?before=${encodeURIComponent(before)}` : ''));
-      setState(s => ({ limit: d.limit || s.limit, loading: false, error: '', open: d.open, sealed: !!d.sealed, revealAt: d.reveal_at || null, total: d.total || 0, more: !!d.more, photos: before ? [...s.photos, ...d.photos] : d.photos }));
+      setState(s => {
+        let photos = d.photos, more = !!d.more;
+        if (before) photos = [...s.photos, ...d.photos.filter(p => !s.photos.some(x => x.id === p.id))];
+        else if (more && photos.length) {
+          // Saat disegarkan, halaman lama yang sudah dibuka jangan hilang
+          const older = s.photos.filter(p => p.created_at < d.photos.at(-1).created_at);
+          if (older.length) { photos = [...d.photos, ...older]; more = s.more; }
+        }
+        return { limit: d.limit || s.limit, loading: false, error: '', open: d.open, sealed: !!d.sealed, revealAt: d.reveal_at || null, total: d.total || 0, more, photos };
+      });
     } catch (e) { setState(s => ({ ...s, loading: false, error: e.status === 503 ? 'Galeri belum disambungkan.' : e.message })); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -42,12 +54,22 @@ export default function Home() {
   }
 
   const closeReport = useCallback(() => setReporting(null), []);
-  const flag = (p, extra = '') => {
+  const flag = p => {
     const done = reported.includes(p.id);
-    return <button className={`flag ${extra}`} disabled={done} onClick={() => setReporting(p)} aria-label={done ? 'Sudah kamu laporkan' : 'Laporkan foto'} title={done ? 'Sudah kamu laporkan' : 'Laporkan foto'}><span aria-hidden="true">{done ? '✓' : '!'}</span></button>;
+    return <button type="button" className="flag" disabled={done} onClick={() => setReporting(p)} aria-label={done ? 'Sudah kamu laporkan' : 'Laporkan foto'} title={done ? 'Sudah kamu laporkan' : 'Laporkan foto'}><span aria-hidden="true">{done ? '✓' : '!'}</span></button>;
   };
 
   const { loading, photos, more, open, sealed, revealAt, total, limit, error } = state;
+  const fetching = useRef(false);
+  const lastAt = photos.at(-1)?.created_at;
+  const loadMore = useCallback(() => {
+    if (!more || !lastAt || fetching.current) return;
+    fetching.current = true;
+    load(lastAt).finally(() => { fetching.current = false; });
+  }, [more, lastAt, load]);
+  const closeView = useCallback(() => { setView(null); setReporting(null); }, []);
+  const viewing = view && open && photos.length > 0;
+  useEffect(() => { if (view && !viewing) closeView(); }, [view, viewing, closeView]);
   return (
     <div className="home">
       <header className="hero">
@@ -76,26 +98,18 @@ export default function Home() {
         {!loading && !error && open && !sealed && !photos.length && <div className="state"><p className="hand">Masih kosong, nih. Jadi yang pertama nempel di sini, yuk!</p></div>}
         {open && <div className="cards">{photos.map(p => (
           <figure className="polaroid" key={p.id}>
-            <button className="openphoto" onClick={() => setView(p)} aria-label="Perbesar foto"><img src={p.thumb} alt={p.author ? `Momen dari ${p.author}` : 'Momen Natal UK3'} loading="lazy" />{p.author && <span className="nametag">{p.author}</span>}</button>
+            <button className="openphoto" onClick={() => setView(p.id)} aria-label="Perbesar foto"><img src={p.thumb} alt={p.author ? `Momen dari ${p.author}` : 'Momen Natal UK3'} loading="lazy" />{p.author && <span className="nametag">{p.author}</span>}</button>
             <figcaption>
-              <span className="hand">{new Date(p.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="hand">{jam(p.created_at)}</span>
               {flag(p)}
             </figcaption>
           </figure>))}</div>}
-        {open && more && <button className="btn line" onClick={() => load(photos.at(-1).created_at)}>Kepoin momen lainnya</button>}
+        {open && more && <button className="btn line" onClick={loadMore}>Kepoin momen lainnya</button>}
       </main>
-      {view && <div className="overlay" role="dialog" aria-modal="true" aria-label="Foto diperbesar">
-        <div className="page">
-          <button className="back btn line" onClick={() => setView(null)}>&#8592; Tutup</button>
-          <div className="bigshot"><img src={view.url} alt={view.author ? `Momen dari ${view.author}` : 'Momen Natal UK3'} />{view.author && <span className="nametag">{view.author}</span>}</div>
-          <div className="dock">
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <button className="btn" style={{ flex: 1 }} onClick={() => save(view)}>Download</button>
-              {flag(view, 'onblack')}
-            </div>
-          </div>
-        </div>
-      </div>}
+      {viewing && <PhotoViewer title="Cerita Natal" startKey={view} onClose={closeView} onNearEnd={loadMore} locked={!!reporting}
+        items={photos.map(p => ({ key: p.id, src: p.url, low: p.thumb, alt: p.author ? `Momen dari ${p.author}` : 'Momen Natal UK3', author: p.author, time: jam(p.created_at), photo: p }))}
+        corner={item => flag(item.photo)}
+        footer={item => <button type="button" className="btn" onClick={() => save(item.photo)}>Download</button>} />}
       {reporting && <ReportSheet photo={reporting} onClose={closeReport} onSent={id => setReported(r => [...r, id])} />}
       <nav className="homedock"><div className="two">
         <Link className="btn paper" href="/share">Share Your Moment</Link>
