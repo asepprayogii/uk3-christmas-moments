@@ -144,8 +144,8 @@ export default function Photobooth() {
   }
 
   function toPicker() {
-    setPool([...items.filter(Boolean).map(it => it.src), ...spare.current]);
-    spare.current = []; clearInterval(timer.current); setN(0); setCam(false); setError(''); setOverlay(null); setFrame(null); setItems([]);
+    // Kembali ke pilihan frame: foto yang sudah diambil dibuang, tidak disimpan
+    setPool([]); spare.current = []; clearInterval(timer.current); setN(0); setCam(false); setError(''); setOverlay(null); setFrame(null); setItems([]);
     window.scrollTo(0, 0);
   }
   async function clearPool() {
@@ -229,7 +229,6 @@ export default function Photobooth() {
       <h1>Pick Your Frame</h1>
       <p>Pilih gaya favoritmu, lalu pose paling kece! &#10024;</p>
     </header>
-    {pool.length > 0 && <div className="carry"><p><b>{pool.length} fotomu aman.</b> Pilih frame, fotonya langsung ikut pindah.</p><button type="button" className="textbtn" onClick={clearPool}>Kosongkan</button></div>}
     <FramePicker frames={info.frames} count={count} design={design} onCount={setCount} onDesign={setDesign} onChoose={choose} />
   </div>;
 
