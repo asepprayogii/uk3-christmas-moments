@@ -84,12 +84,30 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 @media(min-width:700px){.scrim{align-items:center}.reportsheet{border-radius:22px}}
 
 /* Isi nama */
-.welcome{padding-bottom:24px;background:var(--green);max-width:none;align-items:center}
-.welcome>.iconbtn{align-self:flex-start}
-.welcome form{width:100%;max-width:380px;margin:auto;display:flex;flex-direction:column;gap:14px;align-items:stretch;text-align:center}
-.welcome img{align-self:center;padding:8px;border-radius:50%;background:var(--cream);width:112px;height:112px;object-fit:contain}
-.welcome label{display:flex;flex-direction:column;gap:6px;text-align:left;font-weight:700}
-.welcome p b{font-size:19px}
+.welcome{padding:0;max-width:none;align-items:center;background:var(--black) radial-gradient(rgba(230,226,218,.07) 1px,transparent 1px) 0 0/5px 5px}
+.welcome form{width:100%;max-width:460px;min-height:100dvh;display:flex;flex-direction:column;gap:14px}
+.welcome form{position:relative}
+.wtop{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 18px 0}
+.wtop .stamp{border:2px dashed var(--cream);border-radius:4px;transform:rotate(3deg);background:var(--burgundy)}
+.whero{position:relative;padding:62px 22px 26px;background:var(--green);display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.whero::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:14px;background:radial-gradient(circle at 10px 0,var(--black) 9px,transparent 10px) 0 0/20px 14px repeat-x}
+.whero img{width:72px;height:72px;padding:7px;border-radius:50%;background:var(--cream);object-fit:contain;box-shadow:3px 5px 10px rgba(16,17,17,.45)}
+.whero h1{font-size:clamp(34px,10.5vw,46px);line-height:1;max-width:7em}
+.quota2{max-width:320px;padding:9px 14px;background:var(--cream);color:var(--black);font-size:15px;transform:rotate(-1.2deg);box-shadow:3px 5px 10px rgba(16,17,17,.4)}
+.quota2 b{color:var(--burgundy);font:900 22px Fraunces,Georgia,serif}
+.welcome .paper{position:relative;margin:4px 20px 0;padding:20px 16px 14px;background:var(--cream);color:var(--black);display:flex;flex-direction:column;gap:8px;transform:rotate(.6deg);box-shadow:3px 7px 14px rgba(16,17,17,.55)}
+.welcome .paper::before{content:'';position:absolute;top:-11px;left:50%;width:84px;height:22px;background:rgba(166,130,74,.85);transform:translateX(-50%) rotate(-3deg)}
+.welcome .paper label{font:700 28px/1 Caveat,cursive;color:var(--burgundy)}
+.welcome .paper input{border-color:var(--green);background:#F1EEE8}
+.welcome .paper .small{font-size:13px;opacity:.75}
+.steps{list-style:none;margin:0;padding:0 24px;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.steps i{flex:0 0 34px;height:34px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--gold);border-radius:50%;color:var(--gold);font:900 17px Fraunces,Georgia,serif;font-style:normal}
+.steps p{display:flex;flex-direction:column;gap:1px}
+.steps b{font-size:16px}.steps span{font-size:14px;opacity:.78}
+.welcome .notice{margin:0 20px}
+.wfoot{position:sticky;bottom:0;margin-top:auto;padding:14px 20px calc(16px + env(safe-area-inset-bottom));background:var(--black)}
+.wfoot .btn{width:100%;border-radius:8px 16px;font-size:17px}
 .small{font-size:13px;opacity:.85}
 .who-line{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:-8px;font-size:13px;min-height:24px}
 .who-line .textbtn{min-height:28px;font-size:13px}

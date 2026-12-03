@@ -159,17 +159,28 @@ export default function Share() {
 
   if (askName) return (
     <div className="page welcome">
-      <Link href="/" className="iconbtn" aria-label="Kembali ke beranda"><Icon name="back" /></Link>
       <form onSubmit={saveName}>
-        <img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" width="104" />
-        <h1>Capture momen terbaikmu!</h1>
-        <p>Kamu punya <b>{limit}x</b> kesempatan cekrek. Pilih momen yang paling bikin senyum!</p>
-        <label>Biasa dipanggil siapa?
-          <input type="text" value={draft} maxLength={NAME_MAX} placeholder="mis. Asep" autoComplete="nickname" onChange={e => setDraft(e.target.value)} /></label>
-        <p className="small">Namamu nempel di pojok foto dan terkunci setelah cekrek pertama. Tiap foto langsung terbang{info.sealed ? ' ke album' : ' ke beranda'}.</p>
-        <p className="small">Nanti browser minta izin kamera{info.free_location ? '' : ' dan lokasi'}. Pilih <b>Izinkan</b>, ya.</p>
+        <div className="wtop">
+          <Link href="/" className="iconbtn" aria-label="Kembali ke beranda"><Icon name="back" /></Link>
+          <span className="stamp">Natal UK3 2026</span>
+        </div>
+        <div className="whero">
+          <img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" width="84" height="84" />
+          <h1>Capture momen terbaikmu!</h1>
+          <p className="quota2"><b>{limit}x</b> kesempatan cekrek. Pilih yang paling bikin senyum!</p>
+        </div>
+        <div className="paper">
+          <label htmlFor="nick">Biasa dipanggil siapa?</label>
+          <input id="nick" type="text" value={draft} maxLength={NAME_MAX} placeholder="mis. Asep" autoComplete="nickname" onChange={e => setDraft(e.target.value)} />
+          <p className="small">Namamu nempel di pojok foto dan terkunci setelah cekrek pertama.</p>
+        </div>
+        <ol className="steps">
+          <li><i>1</i><p><b>Izinkan kamera</b><span>{info.free_location ? 'Browser bakal minta izin, pilih Izinkan ya.' : 'Browser bakal minta izin kamera dan lokasi, pilih Izinkan ya.'}</span></p></li>
+          <li><i>2</i><p><b>Cekrek sepuasnya</b><span>Pilih filter dan timer kalau mau.</span></p></li>
+          <li><i>3</i><p><b>Foto langsung terbang</b><span>{info.sealed ? 'Masuk ke album, tampil saat dibuka.' : 'Muncul di beranda, semua orang bisa lihat.'}</span></p></li>
+        </ol>
         {error && <div className="notice" role="alert">{error}</div>}
-        <button className="btn" disabled={savingName}>{savingName ? 'Sebentar...' : 'Start Capturing'}</button>
+        <div className="wfoot"><button className="btn" disabled={savingName}>{savingName ? 'Sebentar...' : 'Start Capturing'}</button></div>
       </form>
     </div>
   );
