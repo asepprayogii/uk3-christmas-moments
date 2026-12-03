@@ -179,32 +179,29 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 .viewfoot .btn{border-radius:8px 16px}
 
 /* Pilih frame */
-.pickpage{padding-bottom:28px;max-width:520px}
+.pickpage{padding-bottom:0;max-width:520px}
 .pickpage header p{opacity:.85}
 .carry{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px dashed var(--gold);border-radius:14px;background:var(--green);font-size:14px}
 .carry p{flex:1}
-.picks{position:sticky;top:0;z-index:5;margin:0 -18px;padding:8px 18px;display:flex;flex-direction:column;gap:8px;background:var(--black);border-bottom:1px solid var(--edge)}
-.pickrow{display:flex;align-items:center;gap:10px}
-.pickrow em{width:34px;flex-shrink:0;font-style:normal;font-size:12px;opacity:.7}
-.chips{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex-shrink:0;min-width:42px;min-height:40px;padding:0 13px;border:1.5px solid var(--edge);border-radius:20px;background:none;color:var(--cream);font-weight:700;font-size:14px;cursor:pointer}
-.chips button[aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--black)}
-.chips button:disabled{opacity:.3;cursor:default}
-.shelf{display:flex;flex-direction:column;gap:4px}
-.shelfhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.shelfhead h2{font-size:19px}
-.shelfrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -18px;padding:3px 18px 6px;scroll-padding:0 18px}
-.shelfrow .framecard{flex:0 0 31%;scroll-snap-align:start}
-.framegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
-.framegrid.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
-.framecard{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--cream);font-size:13px;cursor:pointer}
-.framecard .thumb{position:relative;display:block;width:100%;aspect-ratio:9/16;overflow:hidden;border-radius:10px;background:var(--soft);transition:transform .12s}
-.framecard:active .thumb{transform:scale(.96)}
-.thumb b{position:absolute;display:flex;align-items:center;justify-content:center;background:var(--green);font:900 18px Fraunces,Georgia,serif}
+.picker{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+.countrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.countrow button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid var(--edge);border-radius:14px;background:none;color:var(--cream);cursor:pointer}
+.countrow b{font:900 22px/1 Fraunces,Georgia,serif}.countrow span{font-size:12px;opacity:.8}
+.countrow button[aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--black)}
+.deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:6px calc(50% - min(27vw,130px)) 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.deckcard{flex:0 0 min(54vw,260px);scroll-snap-align:center;padding:0;border:0;background:none;cursor:pointer;opacity:.55;transform:scale(.9);transition:transform .2s,opacity .2s}
+.deckcard.on{opacity:1;transform:none}
+.deckcard .thumb{box-shadow:0 10px 26px rgba(0,0,0,.55);border-radius:14px}
+.thumb{position:relative;display:block;width:100%;aspect-ratio:9/16;overflow:hidden;border-radius:10px;background:var(--soft)}
+.thumb b{position:absolute;display:flex;align-items:center;justify-content:center;background:var(--green);color:var(--cream);font:900 26px Fraunces,Georgia,serif}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.framename{display:flex;flex-direction:column;text-align:center}
-.framename strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.namestrip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.namestrip::-webkit-scrollbar{display:none}
+.namestrip button{flex-shrink:0;min-height:38px;padding:0 14px;border:1.5px solid var(--edge);border-radius:19px;background:none;color:var(--cream);font-weight:700;font-size:13px;cursor:pointer}
+.namestrip button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--black)}
+.pickfoot{position:sticky;bottom:0;z-index:5;margin:auto -18px 0;padding:10px 18px calc(14px + env(safe-area-inset-bottom));background:var(--black)}
+.pickfoot .btn{width:100%}
 .toast.soft{background:rgba(16,17,17,.8)}
 
 /* Dialog dan notifikasi */
