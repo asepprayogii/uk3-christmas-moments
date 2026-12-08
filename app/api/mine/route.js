@@ -1,12 +1,20 @@
-import { route, db, ok, isUuid } from '../../../lib/server';
+import { route, db, ok, isUuid, getSession } from '../../../lib/server';
 export const dynamic = 'force-dynamic';
 
-// Browser menanyakan: dari foto yang katanya sudah terkirim, mana yang catatannya sudah tidak ada di server
-// (misalnya data direset admin)? Foto yang cuma disembunyikan/dihapus satu per satu tetap dianggap ada.
+// Browser menyocokkan simpanan lokalnya dengan server:
+// - gone: foto yang katanya terkirim tapi catatannya sudah tidak ada (data direset)
+// - wipe: sesi lama browser ini sudah tidak ada di server (data direset), jadi semua simpanan lokal dibuang
+// Foto yang cuma disembunyikan/dihapus satu per satu lewat admin tetap dianggap ada.
 export const POST = route(async req => {
-  const ids = ((await req.json()).ids || []).filter(isUuid).slice(0, 100);
-  if (!ids.length) return { gone: [] };
-  const rows = ok(await db().from('takes').select('id').in('id', ids));
-  const have = new Set(rows.map(r => r.id));
-  return { gone: ids.filter(id => !have.has(id)) };
+  const body = await req.json();
+  const ids = (body.ids || []).filter(isUuid).slice(0, 100);
+  const current = await getSession();
+  let wipe = false;
+  if (isUuid(body.sid) && body.sid !== current?.id) wipe = !ok(await db().from('sessions').select('id').eq('id', body.sid).maybeSingle());
+  let gone = [];
+  if (ids.length && !wipe) {
+    const have = new Set(ok(await db().from('takes').select('id').in('id', ids)).map(r => r.id));
+    gone = ids.filter(id => !have.has(id));
+  }
+  return { gone, wipe, sid: current?.id ?? null };
 });
