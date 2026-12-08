@@ -94,7 +94,7 @@ export default function PhotoViewer({ items, startKey, title, onClose, onNearEnd
       </div>
       <footer className="viewfoot">
         {items.length > 1 && <p className="hint">Geser buat lihat momen lainnya &#10024;</p>}
-        {footer(item)}
+        {footer?.(item)}
       </footer>
     </div>
   );

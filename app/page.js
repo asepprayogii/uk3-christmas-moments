@@ -81,8 +81,9 @@ export default function Home() {
         <p className="meta"><span>Sabtu, 12 Desember 2026</span><span>Gedung Pertemuan R.P. Mohammad Noer UTM</span></p>
         <p className="quota">Capture momen terbaikmu! Cuma ada <b>{limit}x</b> cekrek, jadi jangan asal jepret &#128248;</p>
         <div className="scene" aria-hidden="true"><img src="/art/pohon.webp" alt="" /></div>
+        <a className="cue" href="#momen" onClick={e => { e.preventDefault(); document.getElementById('momen')?.scrollIntoView({ behavior: 'smooth' }); }}>Lihat momen yang sudah dibagikan <i aria-hidden="true">&#8964;</i></a>
       </header>
-      <main className="feed">
+      <main className="feed" id="momen">
         <div className="feedhead"><h2>Cerita Natal Kita &#10024;</h2></div>
         {sending > 0 && <p className="hint" role="status">Mengirim {sending} fotomu...</p>}
         {!loading && !error && open && total > 0 && <p className="counter"><b>{total.toLocaleString('id-ID')}</b> momen seru sudah nempel di sini</p>}
@@ -108,8 +109,7 @@ export default function Home() {
       </main>
       {viewing && <PhotoViewer title="Cerita Natal" startKey={view} onClose={closeView} onNearEnd={loadMore} locked={!!reporting}
         items={photos.map(p => ({ key: p.id, src: p.url, low: p.thumb, alt: p.author ? `Momen dari ${p.author}` : 'Momen Natal UK3', author: p.author, time: jam(p.created_at), photo: p }))}
-        corner={item => flag(item.photo)}
-        footer={item => <button type="button" className="btn mini" onClick={() => save(item.photo)}>Download</button>} />}
+        corner={item => <span className="corners"><button type="button" className="savebtn" onClick={() => save(item.photo)} aria-label="Simpan foto" title="Simpan foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg></button>{flag(item.photo)}</span>} />}
       {reporting && <ReportSheet photo={reporting} onClose={closeReport} onSent={id => setReported(r => [...r, id])} />}
       <nav className="homedock">
         <p className="hook">Fotomu langsung nempel di sini. Yuk cekrek!</p>
