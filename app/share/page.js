@@ -15,6 +15,23 @@ import { cleanName, NAME_MAX } from '../../lib/names';
 const CACHE = 'uk3-status';
 const readCache = () => { try { return JSON.parse(sessionStorage.getItem(CACHE)); } catch { return null; } };
 
+// Sisa kesempatan cekrek: angka lama jatuh, angka baru menimpa dari atas
+function Counter({ value, busy }) {
+  const prev = useRef(value);
+  const [anim, setAnim] = useState(null);
+  useEffect(() => {
+    if (prev.current === value) return;
+    setAnim(a => ({ from: prev.current, k: (a?.k || 0) + 1 })); prev.current = value;
+    const t = setTimeout(() => setAnim(null), 600); return () => clearTimeout(t);
+  }, [value]);
+  return (
+    <span className={`count${anim ? ' hit' : ''}${busy ? ' busy' : ''}${value === 0 ? ' zero' : ''}`} key={anim ? `b${anim.k}` : 'b'} aria-hidden="true">
+      {anim && <i className="n out" key={`o${anim.k}`}>{anim.from}</i>}
+      <i className={`n${anim ? ' in' : ''}`} key={`i${anim?.k || 0}`}>{value}</i>
+    </span>
+  );
+}
+
 export default function Share() {
   const [info, setInfo] = useState(null);
   const [queue, setQueue] = useState({ shots: [], server: null, notice: '' });
@@ -190,7 +207,7 @@ export default function Share() {
     <div className="screen">
       <header className="topbar">
         <Link href="/" className="iconbtn" aria-label="Kembali ke beranda"><Icon name="back" /></Link>
-        <p className="pill" aria-live="polite">{left === null ? 'Share Your Moment' : <><b>{left}</b> / {limit} tersisa</>}</p>
+        <p className="pill">Share Your Moment</p>
         <TimerToggle on={timerOn} onChange={setTimerOn} disabled={n > 0} />
       </header>
 
@@ -219,10 +236,11 @@ export default function Share() {
       <footer className="controls">
         <FilterPicker value={filter} disabled={!camOn || n > 0} onChange={id => { filterRef.current = id; setFilter(id); }} />
         <div className="camrow">
-          <button type="button" className="stack" onClick={() => { setSheet(true); setPickedId(null); }} aria-label={`Lihat hasil jepretan, ${shots.length} foto`}>
-            {shots.length > 1 && <span className="behind" />}
-            <span className="top">{shots[0] && <img src={shots[0].url} alt="" />}</span>
-            {shots.length > 0 && <b className={`badge${failures ? ' bad' : ''}${sending ? ' busy' : ''}`}>{failures ? '!' : shots.length}</b>}
+          <button type="button" className="stack" onClick={() => { setSheet(true); setPickedId(null); }} aria-label={`Lihat hasil jepretan, ${shots.length} foto${left === null ? '' : `, sisa ${left} kesempatan`}`}>
+            <span className={`behind${shots.length > 1 ? '' : ' ghost'}`} />
+            <span className={`top${shots[0] ? '' : ' empty'}`}>{shots[0] ? <img src={shots[0].url} alt="" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>}</span>
+            {left !== null && <Counter value={left} busy={!!sending} />}
+            {failures > 0 && <b className="badge bad">!</b>}
           </button>
           <button type="button" className="shutter" disabled={!canShoot} onClick={press} aria-label="Jepret, memakai 1 jatah"><span /></button>
           <button type="button" className="iconbtn round" aria-label="Balik kamera" disabled={!camOn || n > 0 || working} onClick={() => { setReady(false); setFacing(facing === 'user' ? 'environment' : 'user'); }}><Icon name="flip" /></button>

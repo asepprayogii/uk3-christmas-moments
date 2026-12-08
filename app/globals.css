@@ -154,7 +154,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 .shutter{width:74px;height:74px;padding:5px;border:3px solid var(--cream);border-radius:50%;background:none;cursor:pointer}
 .shutter span{display:block;width:100%;height:100%;border-radius:50%;background:var(--cream)}
 .shutter:active span{transform:scale(.86)}.shutter:disabled{opacity:.35}
-.stack{position:relative;width:46px;height:60px;padding:0;border:0;background:none;cursor:pointer}
+.stack{position:relative;width:48px;height:62px;padding:0;border:0;background:none;cursor:pointer}
 .stack .behind,.stack .top{position:absolute;inset:0;border:2px solid var(--cream);border-radius:9px;background:var(--green);overflow:hidden}
 .stack .behind{transform:rotate(-10deg) translateX(-3px);opacity:.6}
 .stack img{display:block;width:100%;height:100%;object-fit:cover}
@@ -166,7 +166,7 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 .dots button.on{background:var(--soft)}
 .dots button[aria-pressed=true]{border-color:var(--cream);background:var(--cream);color:var(--black)}
 .gate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:16px;text-align:center;overflow-y:auto;background:rgba(16,17,17,.78)}
-.gate.solid{background:var(--green);align-items:center}
+.gate.solid{background:radial-gradient(ellipse at 50% 40%,#6d130b,var(--bg2));align-items:center}
 .gate form{display:flex;flex-direction:column;gap:8px}
 .toast{position:absolute;z-index:4;left:8px;right:8px;top:8px;border-radius:12px;padding:8px 12px;background:var(--burgundy);font-size:14px;text-align:center}
 .count{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -322,3 +322,20 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--gold)}
 .corners{display:flex;align-items:center;gap:2px}
 .savebtn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--gold);color:var(--black);cursor:pointer}
 .savebtn svg{width:18px;height:18px}
+
+/* Tumpukan foto: kosong dan berisi */
+.stack .top.empty{display:flex;align-items:center;justify-content:center;background:rgba(230,226,218,.1);border:2px dashed var(--gold);color:var(--gold)}
+.stack .top.empty svg{width:24px;height:24px}
+.stack .behind.ghost{background:rgba(230,226,218,.08);border:2px dashed rgba(166,130,74,.55);opacity:1}
+.stack .behind:last-of-type{z-index:0}
+.count{position:absolute;z-index:2;top:-13px;right:-14px;min-width:30px;height:30px;padding:0 6px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:var(--gold);color:var(--black);box-shadow:0 0 0 3px var(--bg),0 3px 8px rgba(0,0,0,.5);font:900 17px/1 'Playfair Display',Georgia,serif}
+.count.zero{background:var(--burgundy);color:var(--cream)}
+.count.busy{animation:beat 1s ease-in-out infinite}
+.count.hit{animation:bump .5s cubic-bezier(.3,1.7,.5,1)}
+.count .n{grid-area:1/1;font-style:normal}
+.count .in{animation:dropin .5s cubic-bezier(.2,1.5,.4,1) both}
+.count .out{animation:fall .38s ease-in both}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1)}}
+@keyframes dropin{from{transform:translateY(-130%) scale(1.8);opacity:0}to{transform:none;opacity:1}}
+@keyframes fall{to{transform:translateY(130%) scale(.5) rotate(25deg);opacity:0}}
+.camrow{padding-top:12px}
