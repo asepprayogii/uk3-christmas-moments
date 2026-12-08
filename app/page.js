@@ -73,14 +73,14 @@ export default function Home() {
   return (
     <div className="home">
       <header className="hero">
-        <div className="herotop">
-          <img className="logo" src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" width="78" />
-          <span className="stamp">12 DES 2026</span>
-        </div>
-        <h1>Natal UK3 2026</h1>
-        <p className="hand">Immanuel: Offline, But Never Disconnected</p>
+        <span className="logopill"><img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" /></span>
+        <p className="kicker">UK3 Christmas Celebration</p>
+        <h1>Christmas Moments</h1>
+        <p className="immanuel"><b>IMMANUEL</b><i /><span>Matthew<br />1:23</span></p>
+        <p className="tagline">Offline, But Never Disconnected</p>
+        <p className="meta"><span>Sabtu, 12 Desember 2026</span><span>Gedung Pertemuan R.P. Mohammad Noer UTM</span></p>
         <p className="quota">Capture momen terbaikmu! Cuma ada <b>{limit}x</b> cekrek, jadi jangan asal jepret &#128248;</p>
-        <svg className="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c1 8 4 11 12 13-8 1-11 5-12 13-2-8-5-12-12-13 8-2 11-5 12-13z" /></svg>
+        <div className="scene" aria-hidden="true"><img src="/art/pohon.webp" alt="" /></div>
       </header>
       <main className="feed">
         <div className="feedhead"><h2>Cerita Natal Kita &#10024;</h2></div>
@@ -109,12 +109,15 @@ export default function Home() {
       {viewing && <PhotoViewer title="Cerita Natal" startKey={view} onClose={closeView} onNearEnd={loadMore} locked={!!reporting}
         items={photos.map(p => ({ key: p.id, src: p.url, low: p.thumb, alt: p.author ? `Momen dari ${p.author}` : 'Momen Natal UK3', author: p.author, time: jam(p.created_at), photo: p }))}
         corner={item => flag(item.photo)}
-        footer={item => <button type="button" className="btn" onClick={() => save(item.photo)}>Download</button>} />}
+        footer={item => <button type="button" className="btn mini" onClick={() => save(item.photo)}>Download</button>} />}
       {reporting && <ReportSheet photo={reporting} onClose={closeReport} onSent={id => setReported(r => [...r, id])} />}
-      <nav className="homedock"><div className="two">
-        <Link className="btn paper" href="/share">Share Your Moment</Link>
-        <Link className="btn" href="/photobooth">Capture with Our Frame</Link>
-      </div></nav>
+      <nav className="homedock">
+        <p className="hook">Fotomu langsung nempel di sini. Yuk cekrek!</p>
+        <div className="two">
+          <Link className="btn go" href="/share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>Share Your Moment</Link>
+          <Link className="btn line" href="/photobooth">Capture with Our Frame</Link>
+        </div>
+      </nav>
     </div>
   );
 }

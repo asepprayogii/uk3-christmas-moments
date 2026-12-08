@@ -162,16 +162,17 @@ export default function Share() {
       <form onSubmit={saveName}>
         <div className="wtop">
           <Link href="/" className="iconbtn" aria-label="Kembali ke beranda"><Icon name="back" /></Link>
-          <span className="stamp">Natal UK3 2026</span>
+          <span />
         </div>
         <div className="whero">
-          <img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" width="84" height="84" />
+          <span className="logopill"><img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" /></span>
+          <p className="kicker">UK3 Christmas Celebration</p>
           <h1>Capture momen terbaikmu!</h1>
           <p className="quota2"><b>{limit}x</b> kesempatan cekrek. Pilih yang paling bikin senyum!</p>
         </div>
         <div className="paper">
           <label htmlFor="nick">Biasa dipanggil siapa?</label>
-          <input id="nick" type="text" value={draft} maxLength={NAME_MAX} placeholder="mis. Asep" autoComplete="nickname" onChange={e => setDraft(e.target.value)} />
+          <input id="nick" type="text" value={draft} maxLength={NAME_MAX} placeholder="contoh: Yohanes" autoComplete="nickname" onChange={e => setDraft(e.target.value)} />
           <p className="small">Namamu nempel di pojok foto dan terkunci setelah cekrek pertama.</p>
         </div>
         <ol className="steps">
