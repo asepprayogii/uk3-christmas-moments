@@ -13,6 +13,16 @@ const jam = iso => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', 
 export default function Home() {
   const [state, setState] = useState({ loading: true, photos: [], more: false, open: true, sealed: false, revealAt: null, total: 0, limit: 15, error: '' });
   const [view, setView] = useState(null);
+  // Tinggi layar pertama dikunci saat dibuka. Toolbar browser HP yang naik-turun waktu scroll
+  // jangan sampai mengubah ukuran hero (pohon Natal); hanya diperbarui kalau lebar berubah (diputar).
+  useEffect(() => {
+    let w = window.innerWidth;
+    const el = document.documentElement;
+    const set = () => { const h = window.innerHeight; el.style.setProperty('--vh1', h + 'px'); el.classList.toggle('short', h < 740); el.classList.toggle('tiny', h < 600); };
+    const onResize = () => { if (window.innerWidth !== w) { w = window.innerWidth; set(); } };
+    set(); window.addEventListener('resize', onResize);
+    return () => { window.removeEventListener('resize', onResize); el.style.removeProperty('--vh1'); el.classList.remove('short', 'tiny'); };
+  }, []);
   const [reporting, setReporting] = useState(null);
   const [reported, setReported] = useState([]);
   const [queue, setQueue] = useState({ shots: [] });
@@ -73,7 +83,7 @@ export default function Home() {
   return (
     <div className="home">
       <header className="hero">
-        <span className="logopill"><img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" /></span>
+        <span className="logopill"><img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunodjoyo Madura" /></span>
         <p className="kicker">UK3 Christmas Celebration</p>
         <h1>Christmas Moments</h1>
         <p className="immanuel"><b>IMMANUEL</b><i /><span>Matthew<br />1:23</span></p>

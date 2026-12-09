@@ -182,7 +182,7 @@ export default function Share() {
           <span />
         </div>
         <div className="whero">
-          <span className="logopill"><img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunojoyo Madura" /></span>
+          <span className="logopill"><img src="/logo-uk3.png" alt="Logo UKM Kristen Universitas Trunodjoyo Madura" /></span>
           <p className="kicker">UK3 Christmas Celebration</p>
           <h1>Capture momen terbaikmu!</h1>
           <p className="quota2"><b>{limit}x</b> kesempatan cekrek. Pilih yang paling bikin senyum!</p>
@@ -207,7 +207,7 @@ export default function Share() {
     <div className="screen">
       <header className="topbar">
         <Link href="/" className="iconbtn" aria-label="Kembali ke beranda"><Icon name="back" /></Link>
-        <p className="pill">Share Your Moment</p>
+        <p className="pill">{name ? <>Sebagai <b>{name}</b>{canRename && <button type="button" className="textbtn" onClick={() => { setDraft(name); setEditName(true); }}>Ganti</button>}</> : 'Share Your Moment'}</p>
         <TimerToggle on={timerOn} onChange={setTimerOn} disabled={n > 0} />
       </header>
 
@@ -217,6 +217,7 @@ export default function Share() {
             <video ref={video} autoPlay playsInline muted onLoadedData={() => setReady(true)} className={facing === 'user' ? 'mirror' : ''} style={{ filter: cssFilter(filter) }} />
             {flash > 0 && <div className="flash" key={flash} />}
             <Countdown n={n} />
+            <FilterPicker className="over" value={filter} disabled={n > 0} onChange={id => { filterRef.current = id; setFilter(id); }} />
             {needPlace && place.state !== 'ok' && <div className="gate">
               {place.state === 'wait' ? <p>Lagi cari lokasimu...</p> : <>
                 <p role="alert">{place.message}</p>
@@ -234,7 +235,6 @@ export default function Share() {
       </div>
 
       <footer className="controls">
-        <FilterPicker value={filter} disabled={!camOn || n > 0} onChange={id => { filterRef.current = id; setFilter(id); }} />
         <div className="camrow">
           <button type="button" className="stack" onClick={() => { setSheet(true); setPickedId(null); }} aria-label={`Lihat hasil jepretan, ${shots.length} foto${left === null ? '' : `, sisa ${left} kesempatan`}`}>
             <span className={`behind${shots.length > 1 ? '' : ' ghost'}`} />
@@ -246,7 +246,6 @@ export default function Share() {
           <button type="button" className="iconbtn round" aria-label="Balik kamera" disabled={!camOn || n > 0 || working} onClick={() => { setReady(false); setFacing(facing === 'user' ? 'environment' : 'user'); }}><Icon name="flip" /></button>
         </div>
         <p className="hint" role="status">{status}</p>
-        {name && <p className="who-line">Sebagai <b>{name}</b>{canRename && <button type="button" className="textbtn" onClick={() => { setDraft(name); setEditName(true); }}>Ganti</button>}</p>}
       </footer>
 
       {sheet && <div className="overlay" role="dialog" aria-modal="true" aria-label="Hasil jepretanmu">
